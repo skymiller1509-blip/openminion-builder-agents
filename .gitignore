@@ -1,0 +1,8 @@
+.env
+.openminion/
+__pycache__/
+*.pyc
+scout/shortlist.json
+scout/.scout_state.json
+triage/reports/*.md
+.venv/
