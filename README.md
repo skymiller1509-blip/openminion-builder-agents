@@ -104,6 +104,21 @@ This starts a scripted OpenAI-compatible model on 127.0.0.1 and runs both agents
 through the real OpenMinion runtime: tool calls, approvals, handoff and typed output.
 Only the model replies are scripted. Expected output: three `[PASS]` lines.
 
+## Live model run (9 Dec 2026, Groq)
+
+Both agents were run against a real model (`openai/gpt-oss-20b`, then `openai/gpt-oss-120b`)
+through a local OpenAI-compatible proxy. Hackathon Scout produced a verified brief for
+Cortensor Hackathon #5 (deadline 2026-12-19 08:59 WAT, $1,150 prize pool, verdict "maybe")
+and saved it to `scout/shortlist.json`, but its final reply came back as prose instead of
+the `ScoutReport` JSON. Issue Triage did not complete: the GitHub API rate limit, the Groq
+daily token budget, and the model's trouble with the SDK's internal tool calls each stopped
+a run. Full results, timings and new findings are in
+[`BUILDING_BLOCKS.md`](BUILDING_BLOCKS.md).
+
+Turn timeouts are env-configurable: `SCOUT_TIMEOUT_SECONDS` (default 300) and
+`TRIAGE_TIMEOUT_SECONDS` (default 600). Raise them on metered backends, where rate-limit
+pacing stretches one turn past 5 minutes.
+
 ## Building Blocks Tested / What We Learned
 
 See [`BUILDING_BLOCKS.md`](BUILDING_BLOCKS.md) and [`WHAT_WE_LEARNED.md`](WHAT_WE_LEARNED.md).
