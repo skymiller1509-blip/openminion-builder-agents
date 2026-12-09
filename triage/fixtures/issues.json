@@ -1,0 +1,67 @@
+[
+  {
+    "number": 1055,
+    "title": "[Bug] UTF-8 BOM in JSON config files causes JSONDecodeError crash on Windows",
+    "html_url": "https://github.com/openminion/openminion/issues/1055",
+    "user": {
+      "login": "CCCCanyon"
+    },
+    "created_at": "2026-12-09T06:21:12Z",
+    "comments": 3,
+    "labels": [
+      {
+        "name": "bug"
+      },
+      {
+        "name": "area:config"
+      },
+      {
+        "name": "platform:windows"
+      },
+      {
+        "name": "status:maintainer-investigation"
+      }
+    ],
+    "body": "### Environment\n- OpenMinion version: 0.1.25\n- Python version: 3.12.14\n- OS: Windows (PowerShell 5.1)\n\n### Description\nOn Windows, common editors and PowerShell 5.1 write UTF-8 files with a 3-byte BOM. When OpenMinion loads a JSON configuration file containing a UTF-8 BOM, it crashes with json.decoder.JSONDecodeError.\n\n### Expected Behavior\nStrip the BOM and parse valid JSON.\n\n### Actual Behavior\njson.decoder.JSONDecodeError: Unexpected UTF-8 BOM (decode using utf-8-sig)\n\n### Root Cause & Proposed Fix\nopenminion/base/config/io.py decodes with utf-8 instead of utf-8-sig."
+  },
+  {
+    "number": 1054,
+    "title": "daemon serve outlives its deleted home and re-creates an empty skeleton on the next connection (0.1.25)",
+    "html_url": "https://github.com/openminion/openminion/issues/1054",
+    "user": {
+      "login": "dannytungadi5"
+    },
+    "created_at": "2026-12-09T03:22:38Z",
+    "comments": 2,
+    "labels": [
+      {
+        "name": "question"
+      },
+      {
+        "name": "area:sdk"
+      },
+      {
+        "name": "area:runtime"
+      },
+      {
+        "name": "status:maintainer-investigation"
+      }
+    ],
+    "body": "SDK: openminion 0.1.25 (pip). OS: Linux.\n\nWhen an Agent is used with a temporary OPENMINION_HOME, the SDK auto-starts `openminion daemon serve` on first use. Nothing in the Agent lifecycle stops it: the daemon is reparented to PID 1 and outlives the run. After the home tree is deleted, the still-running daemon keeps the deleted files open and re-creates an empty skeleton when later clients connect.\n\nShould Agent stop the daemon it auto-started when closed, should the daemon exit when its home disappears, or is a lingering daemon intended?"
+  },
+  {
+    "number": 1064,
+    "title": "fix(memory): apply relation_types to outgoing relations in list_relations",
+    "html_url": "https://github.com/openminion/openminion/pull/1064",
+    "user": {
+      "login": "LBCron"
+    },
+    "created_at": "2026-12-09T15:17:27Z",
+    "comments": 0,
+    "labels": [],
+    "pull_request": {
+      "url": "x"
+    },
+    "body": "(pull request - must be skipped by list_open_issues)"
+  }
+]
