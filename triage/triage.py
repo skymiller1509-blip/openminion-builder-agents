@@ -27,6 +27,9 @@ from openminion import Agent, AgentOutputValidationError, Handoff, ProviderError
 
 HERE = Path(__file__).resolve().parent
 REPO = os.getenv("TRIAGE_REPO", "openminion/openminion")
+# Turn timeout: 600 s is the default. Metered backends (Groq free tier, Cortensor
+# Portal) need longer because rate-limit pacing stretches one turn past 600 s.
+TURN_TIMEOUT_SECONDS = int(os.getenv("TRIAGE_TIMEOUT_SECONDS", "600"))
 API = f"https://api.github.com/repos/{REPO}"
 REPORTS = HERE / "reports"
 BODY_CHARS = 1500
@@ -212,7 +215,7 @@ def main() -> int:
            else f"Triage the {a.limit} most recent open issues in {REPO}.")
     try:
         with coordinator, dup_checker:
-            result = coordinator.run(f"{ask} Today is {today} (UTC).", timeout_seconds=600,
+            result = coordinator.run(f"{ask} Today is {today} (UTC).", timeout_seconds=TURN_TIMEOUT_SECONDS,
                                      approval_callback=approve)
     except AgentOutputValidationError as exc:
         if "denied" in exc.raw_text.lower():  # a declined approval ends the turn early
