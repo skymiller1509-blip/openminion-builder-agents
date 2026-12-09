@@ -28,6 +28,9 @@ HERE = Path(__file__).resolve().parent
 SHORTLIST = Path(os.getenv("SCOUT_SHORTLIST", HERE / "shortlist.json"))
 STATE = Path(os.getenv("SCOUT_STATE", HERE / ".scout_state.json"))  # thread id between runs
 MAX_PAGE_CHARS = int(os.getenv("SCOUT_MAX_PAGE_CHARS", "12000"))
+# Turn timeout: 300 s is the default. Metered backends (Groq free tier, Cortensor
+# Portal) need longer because rate-limit pacing stretches one turn past 300 s.
+TURN_TIMEOUT_SECONDS = int(os.getenv("SCOUT_TIMEOUT_SECONDS", "300"))
 # Some hackathon sites (e.g. DoraHacks) answer 405 to non-browser user agents.
 USER_AGENT = os.getenv("SCOUT_USER_AGENT", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
                        "(KHTML, like Gecko) Chrome/131.0 Safari/537.36 hackathon-scout/0.1")
@@ -184,7 +187,7 @@ def main() -> int:
     thread_id = state.get(a.session)
     try:
         with agent:
-            result = agent.run(msg, thread_id=thread_id, timeout_seconds=300,
+            result = agent.run(msg, thread_id=thread_id, timeout_seconds=TURN_TIMEOUT_SECONDS,
                                approval_callback=ask_approval)
     except AgentOutputValidationError as exc:
         if "denied" in exc.raw_text.lower():  # a declined approval ends the turn early
