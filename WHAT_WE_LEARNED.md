@@ -46,8 +46,14 @@ calls one turn costs. Each item below says what to change.
 
 ## About Cortensor builder workflows
 
-`[FILL: if you used Cortensor Portal — latency per turn, whether native tool calls worked,
-any empty/slow responses, and how the 10-calls-per-turn overhead felt on it. If not, say
-"not tested; no access" — that is fine.]`
+Not tested; no access. All live runs on 2026-12-09 used Groq (`openai/gpt-oss-20b`, then
+`openai/gpt-oss-120b` after the 20b daily token budget ran out), not Cortensor Portal.
+What the Groq runs did show about metered backends: a turn makes 10–15 model calls and the
+SDK does not pace itself, so an 8,000 tokens-per-minute cap stretches one turn past 5 minutes
+and a 300 s turn timeout is too short; budget the turn in minutes, not seconds, and expect
+the model's tool calls to need a generous `max_tokens` (512 starved the reasoning model and
+truncated its JSON, 2048 worked).
 
-`[FILL: one sentence on what you would build next with OpenMinion.]`
+Next I would build a single-tool agent with no Handoff and no memory extraction, to see
+whether the SDK's core decide loop works cleanly on a metered backend before adding back
+the parts that kept failing live.
