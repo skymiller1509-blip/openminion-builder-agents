@@ -37,6 +37,7 @@ scripted. Items marked `[FILL]` need my live-model observations.
 | Scout on a second hackathon | not run | | | | |
 | Scout `--list` (same thread) | not run | | | | |
 | Triage `--limit 8` | `openai/gpt-oss-20b` + `openai/gpt-oss-120b` | ~300 s (live) / ~700 s (fixture, 20b) / 64 s and 90 s (fixture, 120b) | n/a, no result returned | n/a, no result returned | 4 attempts, no report written. Live run blocked by GitHub API 403 rate limit (shared IP, 60/hr exhausted). Fixture runs blocked by the F4 canned reply (120b) and the Groq daily token budget (20b). See F6–F8. |
+| Triage `--limit 8` retry (2026-12-10) | `openai/gpt-oss-20b` | live ~180 s (exit 2) / fixture ~50 s (exit 3, 413) / fixture fresh session ~372 s (exit 2) | n/a, no result returned | n/a, no result returned | Live retry: GitHub token worked (5000/5000), but the model refused tools, hallucinated `web.search` (F8), misread 8 fetched issues as 1, and the closure judge failed `submit_output` (F7). Second live attempt interrupted by a runtime restart, outcome unknown, no report. Fixture retries: 413 (F9). Fresh-session fixture run WROTE `triage/reports/triage_2026-12-10.md` (1,775 bytes, issues #1055 + #1054 verified correct, #1064 correctly skipped as a PR) but the turn hit the 300 s inner budget (F10) before returning the typed `TriageReport`, so no stats, no duplicate section, no draft comments. |
 | Approval declined | not run live | | | | Offline harness only (smoke test). Live runs used `--yes` / auto-approve. |
 
 ## Findings
@@ -82,6 +83,31 @@ authentication although the proxy caused it.
 browser-like UA); GitHub's `/issues` endpoint mixes in pull requests (Triage filters them);
 unauthenticated GitHub allows 60 requests/hour per IP (use `GITHUB_TOKEN`).
 
+**F9 (candidate, 2026-12-10): a reused `session_id` accumulates thread context until the
+next run's decide request exceeds the provider's per-minute token cap.** `session_id`
+reuses the same `thread_id` on every run (`issue-triage:6ff4ae8e…` collected the live
+retry, then both fixture retries). Each run's user message and tool results append to
+that thread, so the third run's first decide request carried 13 messages / 26,985 chars
+and Groq rejected it five times with HTTP 413 ("Limit 8000, Requested 8725" up to
+"Requested 9942"). The SDK retries the identical oversized request and gives up
+(exit 3, `ProviderError`). Wiping the session rows for `issue-triage` from
+`.openminion/state/openminion.db` gave the next run a fresh thread and small requests
+(3–8 messages) — and that run wrote the report. Note: `--config` pointing at a fresh
+config did NOT isolate the session; state storage is resolved from the working
+directory's `.openminion/`, not from the `--config` path. Related: F1 (replay order),
+F6 (8,000 TPM cap).
+
+**F10 (candidate, 2026-12-10): the CLI turn timeout does not extend the turn.**
+`TRIAGE_TIMEOUT_SECONDS=900` was honoured as the outer run timeout, but the turn
+itself stopped at exactly 300 s with "turn time limit reached (300s/300s)". The
+limiting knob is the SDK brain turn budget `max_elapsed_ms`, which defaults to
+300,000 ms (`openminion/modules/brain/config.py:162`, wired from
+`runtime.brain_turn_timeout_seconds`). A metered backend that paces every call needs
+that budget raised, not the CLI timeout. On the fresh-session fixture run the 300 s
+budget expired after `write_report` had already run but before the typed
+`TriageReport` was returned, so the report file exists while the CLI exits 2 with
+no `run_id` and no stats.
+
 **Live runs (2026-12-09, Groq): what broke or surprised us.** Scout run 1 died on the
 Groq rate limit (`RATE_LIMITED`, exit 3). Scout run 2 saved the brief then timed out at the
 300 s turn limit. Scout run 3 answered in prose instead of JSON (exit 2). Triage live run
@@ -90,6 +116,18 @@ GitHub API answered 403 rate limit exceeded. Triage fixture run on 20b died on t
 daily token budget (exit 3, `TIMEOUT` from the SDK while the proxy was pacing 429s).
 Two Triage fixture runs on 120b ended with the F4 canned reply after ~5 model calls
 (exit 2, 64 s and 90 s). No `run_id` was returned by any failed run, so none is recorded.
+
+**Live runs (2026-12-10, Groq) retry notes.** The 20b daily budget had reset (probe:
+125 tokens, ok). The GitHub token worked through the vault surrogate (rate limit
+5000/5000). Live attempt 1 (exit 2): the coordinator's first decide call refused
+("I don't have the ability to fetch or triage GitHub issues"), then hallucinated
+`web.search`, then the closure judge claimed only issue #1077 had been retrieved
+although `list_open_issues` had returned 8 — a model misread, verified live against
+the API (page 1 alone holds 20+ open issues). Live attempt 2 was killed by a runtime
+restart after ~3.5 min; its outcome is unknown and no report exists. Fixture attempt
+3 (fresh session) is the run that produced the report; its `#1055` root-cause claim
+(`openminion/base/config/io.py:59` reads JSON with `encoding="utf-8"`) was verified
+against the installed SDK source.
 
 **F6 (environment): Groq free tier caps.** `gpt-oss-20b` and `gpt-oss-120b` are capped at
 30 RPM, 1,000 RPD, 8,000 TPM and 200,000 TPD per model (separate budgets per model).
