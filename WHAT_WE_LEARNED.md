@@ -33,6 +33,14 @@ calls one turn costs. Each item below says what to change.
    would make it usable in CI and bug reports (the full output is ~270 KB).
 9. **Name the proxy when it is the proxy.** An HTTP 403 from a corporate or sandbox proxy is
    reported as `AUTH_ERROR`; mentioning `HTTP(S)_PROXY` / `NO_PROXY` in the hint would save time.
+10. **Give each run a fresh thread unless resuming is the point.** A `session_id` reuses one
+    thread, so a failed run's context piles into the next run's prompt until it exceeds the
+    provider's token cap (finding F9: 13 messages, 413 on Groq free tier). Add a `--new-thread`
+    flag to every CLI, or resume only on explicit request.
+11. **Make the turn time budget visible and settable.** The CLI timeout is not the turn limit:
+    the brain's `max_elapsed_ms` stops a turn at 300 s no matter what `timeout_seconds` says
+    (finding F10). Surface it in `doctor` output and let a run raise it, or a slow backend can
+    never finish a write before the turn is cut off.
 
 ## What we would tell the next builder
 
@@ -53,6 +61,14 @@ SDK does not pace itself, so an 8,000 tokens-per-minute cap stretches one turn p
 and a 300 s turn timeout is too short; budget the turn in minutes, not seconds, and expect
 the model's tool calls to need a generous `max_tokens` (512 starved the reasoning model and
 truncated its JSON, 2048 worked).
+
+Retry on 2026-12-10: the 20b daily budget had reset and a vault-surrogate GitHub token
+raised the API limit to 5,000/hr. Issue Triage still did not complete cleanly, but a
+fresh-session fixture run finally wrote a real report (`triage/reports/triage_2026-12-10.md`,
+issues #1055 and #1054, verified against the fixture and the SDK source) — after the
+turn's 300 s inner budget expired, so the typed result never came back. The two things
+that unblocked it were a fresh session (finding F9) and accepting that the report file,
+not the typed reply, is the deliverable on a metered backend.
 
 Next I would build a single-tool agent with no Handoff and no memory extraction, to see
 whether the SDK's core decide loop works cleanly on a metered backend before adding back
